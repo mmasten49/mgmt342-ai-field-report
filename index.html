@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Solo Founder AI Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an evidence ledger. Single reading column with a sticky section index; every claim carries a stamp (USED / DEMO / PREDICTION, VERIFIED / SELF-REPORTED / WALKED BACK). */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --ink: #0e1525;
+  --ink-2: #3d4657;
+  --muted: #687184;
+  --line: #dde2ea;
+  --accent: #1f4fd1;
+  --accent-soft: #e5ecfd;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --decline: #d03b3b;
+  --grid: #e1e0d9;
+  /* stamps */
+  --used-bg: #e3f4e5; --used-fg: #0f6a1d;
+  --demo-bg: #fdf0d3; --demo-fg: #7a4d00;
+  --pred-bg: #ece8fb; --pred-fg: #4a37b8;
+  --self-bg: #e6eef8; --self-fg: #24508a;
+  --walk-bg: #fbe4e3; --walk-fg: #a1211f;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1218; --surface: #171b23; --ink: #eef1f6; --ink-2: #c4cad6; --muted: #98a1b2; --line: #2a303b;
+    --accent: #86a4ff; --accent-soft: #1c2645;
+    --series-1: #3987e5; --series-2: #d95926; --decline: #e66767; --grid: #2c2c2a;
+    --used-bg: #12321a; --used-fg: #7ddc8c;
+    --demo-bg: #3a2a08; --demo-fg: #f3c35b;
+    --pred-bg: #2a2452; --pred-fg: #b9adff;
+    --self-bg: #172a45; --self-fg: #9cc3f5;
+    --walk-bg: #43191a; --walk-fg: #ff9d9b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1218; --surface: #171b23; --ink: #eef1f6; --ink-2: #c4cad6; --muted: #98a1b2; --line: #2a303b;
+  --accent: #86a4ff; --accent-soft: #1c2645;
+  --series-1: #3987e5; --series-2: #d95926; --decline: #e66767; --grid: #2c2c2a;
+  --used-bg: #12321a; --used-fg: #7ddc8c;
+  --demo-bg: #3a2a08; --demo-fg: #f3c35b;
+  --pred-bg: #2a2452; --pred-fg: #b9adff;
+  --self-bg: #172a45; --self-fg: #9cc3f5;
+  --walk-bg: #43191a; --walk-fg: #ff9d9b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1040px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; text-wrap: balance; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(2rem, 5.2vw, 3.6rem); font-weight: 850; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.1rem; font-weight: 750; font-stretch: 105%; }
+p { margin: 0; }
+.prose { max-width: 66ch; color: var(--ink-2); }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* header */
+header.hero { padding-block: 40px 28px; display: grid; gap: 18px; }
+.hero .dek { font-size: 1.15rem; max-width: 62ch; color: var(--ink-2); }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.legend-row .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* stamps */
+.stamp { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.stamp.used { background: var(--used-bg); color: var(--used-fg); }
+.stamp.demo { background: var(--demo-bg); color: var(--demo-fg); }
+.stamp.prediction { background: var(--pred-bg); color: var(--pred-fg); }
+.stamp.self { background: var(--self-bg); color: var(--self-fg); }
+.stamp.verified { background: var(--used-bg); color: var(--used-fg); }
+.stamp.walked { background: var(--walk-bg); color: var(--walk-fg); }
+.stamp.strong { background: var(--used-bg); color: var(--used-fg); }
+.stamp.moderate { background: var(--demo-bg); color: var(--demo-fg); }
+.stamp.weak { background: var(--walk-bg); color: var(--walk-fg); }
+
+/* key numbers */
+.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.key { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.key .big { font-family: var(--font-display); font-stretch: 110%; font-weight: 850; font-size: 2.2rem; line-height: 1; }
+.key .was { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.key .what { font-size: 0.9rem; color: var(--ink-2); line-height: 1.4; }
+@media (max-width: 760px) { .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* sticky index */
+nav.index { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+nav.index .wrap { display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; scrollbar-width: thin; }
+nav.index a { flex: none; font-size: 0.82rem; font-weight: 600; text-decoration: none; color: var(--ink-2); padding: 5px 10px; border-radius: 999px; }
+nav.index a:hover { background: var(--accent-soft); color: var(--accent); }
+nav.index a .n { font-family: var(--font-mono); color: var(--muted); margin-right: 4px; font-weight: 400; }
+
+section.block { padding-block: 48px 8px; display: grid; gap: 18px; scroll-margin-top: 56px; }
+.sec-head { display: grid; gap: 8px; }
+.sec-head .eyebrow b { color: var(--accent); font-weight: 600; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .lbl { font-size: 0.78rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 4px; }
+.chip { font: inherit; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.seg button { font: inherit; font-size: 0.85rem; font-weight: 600; border: 0; background: transparent; color: var(--ink-2); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0f1218; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #0f1218; } }
+.count { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+/* then vs now */
+.tvn { display: grid; gap: 8px; }
+.tvn-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1.3fr) auto; gap: 16px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.tvn-row .dim { font-weight: 700; }
+.tvn-row .col { font-size: 0.92rem; color: var(--ink-2); line-height: 1.45; }
+.tvn-row .col .tag { display: none; }
+.tvn-head { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1.3fr) auto; gap: 16px; padding: 0 16px; }
+.tvn-head span { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.tvn .now { color: var(--ink); }
+.tvn[data-view="then"] .now, .tvn[data-view="then"] .h-now { display: none; }
+.tvn[data-view="now"] .then, .tvn[data-view="now"] .h-then { display: none; }
+.tvn[data-view="then"] .tvn-row, .tvn[data-view="now"] .tvn-row, .tvn[data-view="then"] .tvn-head, .tvn[data-view="now"] .tvn-head { grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.6fr) auto; }
+@media (max-width: 720px) {
+  .tvn-head { display: none; }
+  .tvn-row, .tvn[data-view] .tvn-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .tvn-row .dim { grid-column: 1; }
+  .tvn-row .str { grid-column: 2; grid-row: 1; }
+  .tvn-row .col { grid-column: 1 / -1; }
+  .tvn-row .col .tag { display: inline; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 6px; }
+}
+
+/* timeline */
+.tl { list-style: none; margin: 0; padding: 0; display: grid; }
+.tl li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.tl li:last-child { border-bottom: 1px solid var(--line); }
+.tl .date { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.tl .body { display: grid; gap: 6px; }
+.tl .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tl .dom { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.tl .ev { font-size: 0.98rem; }
+.tl .note { font-size: 0.85rem; color: var(--muted); }
+.srcs { font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.srcs a { color: var(--muted); }
+.srcs a:hover { color: var(--accent); }
+.yearmark { font-family: var(--font-display); font-stretch: 112%; font-weight: 850; font-size: 1.4rem; color: var(--accent); padding-top: 18px !important; border-top: 2px solid var(--ink) !important; }
+.empty { padding: 24px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
+@media (max-width: 560px) { .tl li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* charts */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 14px; display: grid; gap: 14px; min-width: 0; }
+.panel h3 { font-size: 1rem; }
+.panel .sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 820px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; align-items: center; border-radius: 4px; padding: 2px 4px; margin: 0 -4px; cursor: default; }
+.bar-row:hover, .bar-row:focus-visible { background: var(--accent-soft); outline: none; }
+.bar-row .bl { font-size: 0.84rem; color: var(--ink-2); line-height: 1.3; }
+.bar-row .bl small { display: block; color: var(--muted); font-size: 0.74rem; }
+.track { position: relative; height: 22px; display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--muted); }
+.fill { height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.fill.s1 { background: var(--series-1); }
+.fill.s2 { background: var(--series-2); }
+.fill.dec { background: var(--decline); }
+.val { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--ink-2); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.callout { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink-2); font-size: 0.95rem; max-width: 70ch; }
+.callout b { color: var(--ink); }
+details.table-view summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+.tbl-wrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 0.8rem; line-height: 1.4; padding: 8px 10px; border-radius: 6px; max-width: 280px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
+
+/* channel cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.card .top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.card .top h3 { font-size: 1rem; }
+.card p { font-size: 0.9rem; color: var(--ink-2); line-height: 1.5; }
+.card .when { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+
+/* startup pairs */
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.pair { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.pair .pl { font-weight: 700; }
+.pair .line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; }
+.pair .yr { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.pair .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+
+/* evidence */
+.evidence { display: grid; gap: 8px; }
+.evidence details { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.evidence summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.evidence summary::-webkit-details-marker { display: none; }
+.evidence summary::after { content: "+"; font-family: var(--font-mono); color: var(--muted); }
+.evidence details[open] summary::after { content: "−"; }
+.evidence details p { margin-top: 10px; color: var(--ink-2); font-size: 0.93rem; max-width: 72ch; }
+
+/* playbook */
+.moves { display: grid; gap: 10px; counter-reset: mv; }
+.move { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.move .k { font-family: var(--font-display); font-weight: 850; font-size: 1.6rem; color: var(--accent); line-height: 1; min-width: 1.4ch; }
+.move h3 { margin-bottom: 6px; }
+.move p { color: var(--ink-2); font-size: 0.93rem; max-width: 70ch; }
+.move ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 0.9rem; display: grid; gap: 4px; }
+.plan { margin-top: 10px; display: inline-flex; gap: 8px; align-items: center; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.plan input { width: 18px; height: 18px; accent-color: var(--accent); }
+.move.picked { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.plan-sum { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+footer { padding-block: 48px 40px; color: var(--muted); font-size: 0.85rem; display: grid; gap: 8px; border-top: 1px solid var(--line); margin-top: 48px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fill { transition: width 0.5s ease; }
+  html { scroll-behavior: smooth; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header class="hero">
+  <p class="eyebrow">MGMT 342 · Field investigation · Entrepreneurship &amp; growth marketing · Nov 2022 → Dec 2026</p>
+  <h1>AI made building cheap. <em>Getting customers got harder.</em></h1>
+  <p class="dek">Four years after ChatGPT launched, AI changed the cost of building a company much more than it changed how a company wins customers. This report covers what happened to growth marketing and startup founding, which claims hold up under scrutiny, and what it means for a solo founder starting now.</p>
+  <div class="keys">
+    <div class="key"><span class="was">2021 avg: 11.1</span><span class="big num">6.2</span><span class="what">people on the average seed-stage team in 2025 (Carta)</span></div>
+    <div class="key"><span class="was">without AI summary: 15%</span><span class="big num">8%</span><span class="what">of Google visits click a result when an AI summary appears (Pew)</span></div>
+    <div class="key"><span class="was">2019: 23.7%</span><span class="big num">36%</span><span class="what">of new startups have a solo founder, but they get 14.7% of priced-round cash</span></div>
+    <div class="key"><span class="was">since early 2023</span><span class="big num">−35%</span><span class="what">US entry-level job postings (Revelio Labs); AI's share of the cause is contested</span></div>
+  </div>
+  <div class="legend-row">
+    <div class="group"><span>Status:</span><span class="stamp used">Used</span><span class="stamp demo">Demo</span><span class="stamp prediction">Prediction</span><span class="stamp self">Self-reported</span></div>
+    <div class="group"><span>Company claims:</span><span class="stamp verified">Verified</span><span class="stamp self">Self-reported</span><span class="stamp walked">Walked back</span></div>
+  </div>
+</header>
+</div>
+
+<nav class="index" aria-label="Sections">
+  <div class="wrap">
+    <a href="#then-now"><span class="n">01</span>Then vs now</a>
+    <a href="#timeline"><span class="n">02</span>Timeline</a>
+    <a href="#search"><span class="n">03</span>Search</a>
+    <a href="#ads"><span class="n">04</span>Ads &amp; sales</a>
+    <a href="#adoption"><span class="n">05</span>Adoption</a>
+    <a href="#startups"><span class="n">06</span>Startups</a>
+    <a href="#jobs"><span class="n">07</span>Jobs</a>
+    <a href="#cases"><span class="n">08</span>Cases</a>
+    <a href="#evidence"><span class="n">09</span>Evidence check</a>
+    <a href="#playbook"><span class="n">10</span>What it means</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section class="block" id="then-now">
+  <div class="sec-head">
+    <p class="eyebrow"><b>01</b> · Then vs now</p>
+    <h2>Late 2022 against late 2026</h2>
+    <p class="prose">Where no late-2022 measurement exists, the row shows the earliest available baseline and its date. The stamp on each row rates how strong the evidence is.</p>
+  </div>
+  <div class="controls">
+    <span class="lbl">View</span>
+    <div class="seg" role="group" aria-label="Then vs now view">
+      <button type="button" data-view="both" aria-pressed="true">Side by side</button>
+      <button type="button" data-view="then" aria-pressed="false">Late 2022</button>
+      <button type="button" data-view="now" aria-pressed="false">Late 2026</button>
+    </div>
+  </div>
+  <div class="tvn" id="tvn" data-view="both">
+    <div class="tvn-head"><span>Dimension</span><span class="h-then">Then</span><span class="h-now">Now</span><span>Evidence</span></div>
+  </div>
+</section>
+
+<section class="block" id="timeline">
+  <div class="sec-head">
+    <p class="eyebrow"><b>02</b> · Tool timeline</p>
+    <h2>Four years of launches, with each one's status</h2>
+    <p class="prose">Assistants, builder tools and in-chat image generation have hard usage numbers. Open-web "agents" were launched and retired repeatedly without publishing usage figures. Filter by area or by status.</p>
+  </div>
+  <div class="controls" id="dom-filters"><span class="lbl">Area</span></div>
+  <div class="controls" id="lab-filters"><span class="lbl">Status</span></div>
+  <p class="count" id="tl-count" aria-live="polite"></p>
+  <ol class="tl" id="tl"></ol>
+</section>
+
+<section class="block" id="search">
+  <div class="sec-head">
+    <p class="eyebrow"><b>03</b> · Search &amp; SEO</p>
+    <h2>Search kept its queries and lost its clicks</h2>
+    <p class="prose">In February 2024, Gartner predicted search volume would drop 25% by 2026 <span class="stamp prediction">Prediction</span>. Total searches didn't fall: Google reported record query volume in 2026, and AI Mode passed 1B monthly users. What fell was clicks. Google's own AI answers now keep the visit on Google.</p>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <div><h3>Share of Google visits ending in a click</h3><p class="sub">Pew browsing panel, 900 US adults, March 2025</p></div>
+      <div class="bars" id="chart-pew"></div>
+      <details class="table-view"><summary>Show as table</summary><div class="tbl-wrap" id="tbl-pew"></div></details>
+    </div>
+    <div class="panel">
+      <div><h3>Measured click-through drops with AI Overviews</h3><p class="sub">Each study's own method; all agree on direction</p></div>
+      <div class="bars" id="chart-ctr"></div>
+      <details class="table-view"><summary>Show as table</summary><div class="tbl-wrap" id="tbl-ctr"></div></details>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="top"><h3>Branded searches are sheltered</h3><span class="stamp used">Used</span></div><p>AI Overviews trigger on only about <b>4.8%</b> of branded queries. If people search for you by name, AI answers rarely intercept them. <a href="https://searchengineland.com/google-sge-ai-overviews-ctr-454428">Search Engine Land</a></p></div>
+    <div class="card"><div class="top"><h3>GEO is real but tiny</h3><span class="stamp used">Used</span></div><p>AI assistants sent about <b>0.2%–1%</b> of website visits in 2025–26. Ahrefs measured ChatGPT at 0.34% across 115K sites (Sep 2026). Brands cited inside an AI answer got about 35% higher organic CTR, but that may just reflect brand strength. <a href="https://seerinteractive.com/insights/aio-impact-on-google-ctr-september-2025-update">Seer</a></p></div>
+    <div class="card"><div class="top"><h3>Mass AI content gets punished</h3><span class="stamp used">Used</span></div><p>Google's March 2024 "scaled content abuse" policy applies however the content was made. Outside trackers counted <b>837 of 49,345</b> monitored sites fully deindexed. <a href="https://developers.google.com/search/blog/2024/03/core-update-spam-policies">Google</a> · <a href="https://www.searchenginejournal.com/googles-march-2024-core-update-impact-hundreds-of-websites-deindexed/510981/">SEJ</a></p></div>
+  </div>
+</section>
+
+<section class="block" id="ads">
+  <div class="sec-head">
+    <p class="eyebrow"><b>04</b> · Paid ads, CRM &amp; sales</p>
+    <h2>The ad platforms now make the decisions</h2>
+    <p class="prose">Paid acquisition went from controlling settings by hand to supplying inputs: assets, conversion data and budget. In sales tools, AI that does narrow, supervised work found paying customers. The fully autonomous "AI SDR" mostly lost customers to churn.</p>
+  </div>
+  <div class="cards" id="ads-cards"></div>
+</section>
+
+<section class="block" id="adoption">
+  <div class="sec-head">
+    <p class="eyebrow"><b>05</b> · Adoption surveys</p>
+    <h2>Adoption depends on who asks</h2>
+    <p class="prose">Vendor surveys report near-universal use. Government data and financial measures of impact report much less. The stricter the definition, the smaller the number.</p>
+  </div>
+  <div class="panel">
+    <div><h3>Share reporting AI use vs. deep use or measured impact</h3><p class="sub">Different populations and definitions. Compare the gap between the two kinds of figure, not individual bars.</p></div>
+    <div class="chart-legend"><span><i style="background:var(--series-1)"></i>Uses AI at all</span><span><i style="background:var(--series-2)"></i>Deep use or measured impact</span></div>
+    <div class="bars" id="chart-adopt"></div>
+    <details class="table-view"><summary>Show as table</summary><div class="tbl-wrap" id="tbl-adopt"></div></details>
+  </div>
+  <p class="callout"><b>The Census series has a break.</b> The Census Bureau's business survey (BTOS) measured 3.8% of US firms using AI in September 2023 and about 9% by mid-2025. On November 17, 2025, it broadened the question, and readings under the new wording run 17–20%. Firms with 1–4 employees showed no significant change. 3.8% → 19.8% is not a fivefold rise. <a href="https://census.gov/library/stories/2026/05/ai-use-businesses.html">Census</a> · <a href="https://www.federalreserve.gov/econres/notes/feds-notes/monitoring-ai-adoption-in-the-u-s-economy-20260403.html">Federal Reserve</a></p>
+</section>
+
+<section class="block" id="startups">
+  <div class="sec-head">
+    <p class="eyebrow"><b>06</b> · Founding a startup</p>
+    <h2>Startups got smaller, more often solo and more AI-funded</h2>
+    <p class="prose">This is the strongest evidence in the report, because most of it comes from measured data (cap tables, payroll, payments) rather than surveys. Carta notes the headcount decline began with the post-2021 correction and that "AI has clearly accelerated the process."</p>
+  </div>
+  <div class="pairs" id="pairs"></div>
+  <p class="callout"><b>The one-person billion-dollar company is still a prediction.</b> <span class="stamp prediction">Prediction</span> Sam Altman floated it in February 2024. No audited example exists as of December 2026. The highest revenue-per-employee examples, like Lovable's $400M ARR with 146 staff, are self-reported, ignore compute costs, and nearly all sell developer tools. <a href="https://fortune.com/2024/02/04/sam-altman-one-person-unicorn-silicon-valley-founder-myth/">Fortune</a> · <a href="https://techcrunch.com/2026/03/11/lovable-says-it-added-100m-in-revenue-last-month-alone-with-just-146-employees/">TechCrunch</a></p>
+</section>
+
+<section class="block" id="jobs">
+  <div class="sec-head">
+    <p class="eyebrow"><b>07</b> · Jobs &amp; hiring</p>
+    <h2>The bottom rung of marketing jobs is thinning</h2>
+    <p class="prose">Junior and execution roles shrank while senior, strategic and AI-fluent roles held up or grew. The decline worked mainly through fewer junior hires rather than layoffs. Every source cautions that interest rates and the post-2021 tech correction share the blame.</p>
+  </div>
+  <div class="panel">
+    <div><h3>Measured declines in entry-level and execution work</h3><p class="sub">Each bar uses its own measure and period; hover for the source</p></div>
+    <div class="bars" id="chart-jobs"></div>
+    <details class="table-view"><summary>Show as table</summary><div class="tbl-wrap" id="tbl-jobs"></div></details>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="top"><h3>Senior content roles grew</h3><span class="stamp used">Measured</span></div><p>Head/VP of Content postings rose <b>300–375%</b> since 2023, and senior median pay rose 54% to $161,500. <a href="https://www.semrush.com/blog/content-marketing-job-market-study/">Semrush, Feb 2026</a></p></div>
+    <div class="card"><div class="top"><h3>AI skills got written into jobs</h3><span class="stamp used">Measured</span></div><p>The share of US marketing postings mentioning AI rose from <b>8.4% to 14.9%</b> during 2025. "Writing" as a required skill fell 28% while "content creation" rose 209%. <a href="https://hiringlab.indeed.com/2026/01/22/january-labor-market-update-jobs-mentioning-ai-are-growing-amid-broader-hiring-weakness/">Indeed Hiring Lab</a></p></div>
+    <div class="card"><div class="top"><h3>The AI pay premium</h3><span class="stamp self">Partly selection</span></div><p>Postings that list AI skills advertise <b>28%</b> higher pay (Lightcast). PwC measures 56–62% within the same job. Some of that is because higher-paying firms are the ones asking for AI skills. <a href="https://lightcast.io/resources/blog/beyond-the-buzz-press-release-2025-07-23">Lightcast</a> · <a href="https://www.pwc.com/gx/en/news-room/press-releases/2026/pwc-2026-ai-jobs-barometer.html">PwC</a></p></div>
+  </div>
+</section>
+
+<section class="block" id="cases">
+  <div class="sec-head">
+    <p class="eyebrow"><b>08</b> · Real company examples</p>
+    <h2>Case studies, tagged by credibility</h2>
+    <p class="prose">The verified wins come from companies whose product <em>is</em> AI, sold through a visible founder and products people share. The documented losses came where AI replaced the brand moment or the customer relationship, or where a company's numbers didn't hold up.</p>
+  </div>
+  <div class="controls" id="case-filters"><span class="lbl">Show</span></div>
+  <p class="count" id="case-count" aria-live="polite"></p>
+  <div class="cards" id="case-cards"></div>
+</section>
+
+<section class="block" id="evidence">
+  <div class="sec-head">
+    <p class="eyebrow"><b>09</b> · Evidence check</p>
+    <h2>Where the numbers are weaker than they look</h2>
+  </div>
+  <div class="evidence">
+    <details open><summary>Vendor-sponsored data dominates marketing measurement</summary><p>Almost every marketer adoption figure comes from companies that sell AI marketing software (Salesforce, HubSpot). Every headline ad lift (AI Max's +14%, Meta's +3%) is measured by the platform selling the product, and none has been independently audited. The SEO click studies come from commercial SEO firms (Ahrefs, Seer). Pew's independent panel agrees on direction, but the size of the drop depends on modeled baselines. Most GEO and AI-referral statistics come from vendors that sell GEO tools.</p></details>
+    <details><summary>Several figures are secondhand</summary><p>These rest on secondary reporting, not the primary source: StatCounter's 2026 search share, Meta's Advantage+ run rates, ChatGPT reaching ~1B weekly users (Sep 2026), ChatGPT ad advertiser counts, the Atlas browser's retirement date, MCP download counts, and several Carta pages that blocked direct access. A reported 24.6% Census reading for October 2026 appears only on a third-party tracker and is not used here.</p></details>
+    <details><summary>Causation is contested for jobs and team sizes</summary><p>Entry-level postings started falling in 2022–23, alongside Federal Reserve rate hikes and the post-2021 tech and venture correction. Revelio, Indeed, Carta and the Stanford authors all warn against blaming AI alone. The Stanford result weakens when the authors control for education. Carta's seed teams started shrinking before ChatGPT.</p></details>
+    <details><summary>Definitions change mid-series</summary><p>The Census question changed on Nov 17, 2025. Salesforce's 2023 figure counts individuals experimenting with gen AI, while its 2026 figure counts organizations using any AI. "ARR" can mean last month × 12 (Lovable), contracted revenue that includes break-clause contracts (11x), or a third-party estimate (Sacra). Salesforce's "Agentforce deals" mix free, pilot and paid contracts.</p></details>
+    <details><summary>Claims deliberately left out</summary><p>Several Cursor and Claude Code valuation, acquisition and run-rate figures circulate online without primary confirmation, and some contradict well-sourced reporting. They're excluded. So are a claimed 1.2B ChatGPT weekly-user figure, GitHub Copilot user counts nobody could verify, and early McKinsey survey figures that couldn't be checked. Data for September–November 2026 is thin; most of the newest solid figures date from February–September 2026.</p></details>
+  </div>
+</section>
+
+<section class="block" id="playbook">
+  <div class="sec-head">
+    <p class="eyebrow"><b>10</b> · What it means</p>
+    <h2>Entering as a solo founder in late 2026</h2>
+    <p class="prose">AI makes the product and the marketing assets cheap to produce. It doesn't give you distribution, trust or a differentiated offer, and that's where founders now compete. Tick the moves you want to commit to; ticks are saved in this browser only.</p>
+  </div>
+  <p class="plan-sum" id="plan-sum" aria-live="polite"></p>
+  <div class="moves" id="moves"></div>
+</section>
+
+</main>
+
+<div class="wrap">
+<footer>
+  <p><b>Method.</b> Five research passes (tool timeline, adoption surveys, jobs and hiring, search and ads, company examples), each requiring dated, linked sources and a status label. Compiled December 1, 2026 for MGMT 342, Class 29 ("Happy Birthday, ChatGPT").</p>
+  <p>Revenue "run rate" and "ARR" figures are annualized snapshots, not audited revenue. Stamps reflect the evidence available as of December 2026.</p>
+</footer>
+</div>
+
+<div id="tip" hidden></div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html) e.innerHTML = html; return e; };
+  const LAB = { used: "Used", demo: "Demo", prediction: "Prediction", self: "Self-reported", verified: "Verified", walked: "Walked back", strong: "Strong", moderate: "Moderate", weak: "Weak" };
+  const stamp = (k, text) => `<span class="stamp ${k}">${text || LAB[k]}</span>`;
+  const links = (arr) => `<div class="srcs">${arr.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("")}</div>`;
+
+  /* ---------- tooltip ---------- */
+  const tip = $("#tip");
+  function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; let L = x + 14, T = y + 14; if (L + w > innerWidth - 8) L = x - w - 14; if (T + h > innerHeight - 8) T = y - h - 14; tip.style.left = Math.max(8, L) + "px"; tip.style.top = Math.max(8, T) + "px"; }
+  function hideTip() { tip.hidden = true; }
+
+  /* ---------- then vs now ---------- */
+  const TVN = [
+    ["Assistant reach", "ChatGPT launches Nov 30, 2022 as a free research preview", "ChatGPT 900M weekly users, 50M paying (Feb 2026); Gemini 1B+ monthly users (Aug 2026)", "strong"],
+    ["Building an MVP", "Hire developers or wrestle with no-code builders", "Prompt-to-app builders (Lovable $400M ARR) and coding agents (Claude Code >$2.5B run rate)", "strong"],
+    ["Seed team size", "11.1 people on average (2021)", "6.2 on average, median 4 (2025)", "strong"],
+    ["Solo-founder share", "23.7% of new startups (2019)", "~36% (H1 2025), but only 14.7% of priced-round cash", "strong"],
+    ["AI share of startup capital", "35% of YC's Summer 2023 batch was AI", "40% of Carta dollars (2025), 60%+ (Q1 2026); 81% of YC W25", "strong"],
+    ["Marketing copy", "Jasper ~$80M recurring revenue, category leader (2022)", "Commoditized by free assistants; Jasper and Copy.ai pivoted to enterprise", "moderate"],
+    ["Ad creative", "Designers, agencies, photo shoots", "~10M advertisers on Meta's gen-AI tools; hundreds of millions of AI images a day", "moderate"],
+    ["Paid ad buying", "Manual keywords and audiences, automation optional", "AI Max auto-upgrade (Sep 2026); Meta Advantage+ $75B+ run rate", "moderate"],
+    ["Organic search", "Ten blue links; ranking #1 was the goal", "AI Overviews / AI Mode at 1B users; clicks 15% → 8% when a summary shows", "strong"],
+    ["New channels", "Nothing from AI assistants", "LLM referrals ~0.2–1% of visits; ChatGPT self-serve ads; Perplexity ads abandoned", "moderate"],
+    ["CRM & sales", "Rules-based automation and human SDRs", "HubSpot Breeze (10K+ customers), Agentforce (~$800M ARR), Clay ($7.1B); autonomous SDRs churned", "moderate"],
+    ["Marketer adoption", "~51% using or experimenting (May 2023)", "75–98% in vendor surveys; only 13% use agents", "weak"],
+    ["US business adoption", "3.8% of firms (Sep 2023, Census)", "19.8% (May 2026, broader question wording)", "moderate"],
+    ["Entry-level jobs", "Baseline (early 2023)", "Entry-level postings −35%; Content Marketing Manager −73%; young AI-exposed workers −19% vs trend", "moderate"],
+    ["Rules of the road", "No AI-specific search or ad enforcement", "Google scaled-content-abuse policy (Mar 2024); FTC Operation AI Comply (Sep 2024), partly loosened Dec 2025", "strong"],
+  ];
+  const STR_NOTE = { strong: "Strong", moderate: "Mixed", weak: "Weak" };
+  const tvn = $("#tvn");
+  TVN.forEach(([d, t, n, s]) => {
+    tvn.appendChild(el("div", { class: "tvn-row" }, `<div class="dim">${d}</div><div class="col then"><span class="tag">Then</span>${t}</div><div class="col now"><span class="tag">Now</span>${n}</div><div class="str">${stamp(s, STR_NOTE[s])}</div>`));
+  });
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    tvn.dataset.view = b.dataset.view;
+  }));
+
+  /* ---------- timeline ---------- */
+  const TL = [
+    [202211, "Nov 30, 2022", "ChatGPT launches as a free research preview.", ["Assistants"], "used", "", [["OpenAI", "https://openai.com/index/chatgpt/"]]],
+    [202301, "Jan 2023", "ChatGPT estimated at 100M monthly users, the fastest-growing consumer app on record at the time.", ["Assistants"], "used", "", [["Reuters", "https://www.reuters.com/technology/chatgpt-sets-record-fastest-growing-user-base-analyst-note-2023-02-01/"]]],
+    [202303, "Mar 2023", "GPT-4 released; Anthropic releases Claude the same week.", ["Assistants"], "used", "", [["OpenAI", "https://openai.com/index/gpt-4-research/"], ["Anthropic", "https://www.anthropic.com/news/introducing-claude"]]],
+    [202307, "Jul 2023", "Jasper lays off staff and cuts its forecast by at least 30% as ChatGPT commoditizes AI copywriting.", ["Content & creative"], "used", "Used, then declined: the standalone copy tool lost to the general assistant.", [["Voicebot.ai", "https://voicebot.ai/2023/07/17/jasper-ai-laying-off-staff-9-months-after-125m-raise/"]]],
+    [202310, "Oct 2023", "DALL-E 3 built into ChatGPT; Canva launches Magic Studio.", ["Content & creative"], "used", "", [["OpenAI", "https://openai.com/index/dall-e-3/"], ["TechCrunch", "https://techcrunch.com/2023/12/28/canva-ai-core-growth/amp"]]],
+    [202311, "Nov 2023", "ChatGPT reaches 100M weekly users; custom GPTs announced.", ["Assistants"], "used", "Custom GPTs themselves never published usage numbers and read more like a demo.", [["TechCrunch", "https://techcrunch.com/2023/11/06/openais-chatgpt-now-has-100-million-weekly-active-users/"], ["OpenAI", "https://openai.com/index/introducing-gpts/"]]],
+    [202312, "Nov–Dec 2023", "Causal's \"SEO heist\" uses GPT-4 to clone a competitor's content, then loses most of its traffic.", ["Search & SEO"], "used", "A cautionary example: traffic fell from ~610K to ~190K.", [["The Decoder", "https://the-decoder.com/ai-powered-seo-heist-copying-website-loses-significant-google-traffic/"]]],
+    [202402, "Feb 2024", "Sam Altman describes CEOs betting on the first one-person $1B company.", ["Founding"], "prediction", "No audited example as of Dec 2026.", [["Fortune", "https://fortune.com/2024/02/04/sam-altman-one-person-unicorn-silicon-valley-founder-myth/"]]],
+    [202402, "Feb 2024", "Gartner predicts traditional search volume will drop 25% by 2026.", ["Search & SEO"], "prediction", "Didn't happen: total queries hit records, but clicks fell.", [["Gartner", "https://www.gartner.com/en/newsroom/press-releases/2024-02-19-gartner-predicts-search-engine-volume-will-drop-25-percent-by-2026-due-to-ai-chatbots-and-other-virtual-agents"]]],
+    [202402, "Feb 2024", "Sora previewed as a research demo.", ["Content & creative"], "demo", "", [["OpenAI", "https://openai.com/index/sora/"]]],
+    [202403, "Mar 2024", "Google adds a \"scaled content abuse\" spam policy covering automated content.", ["Rules"], "used", "An enforced policy; 837 of 49,345 tracked sites were fully deindexed.", [["Google", "https://developers.google.com/search/blog/2024/03/core-update-spam-policies"]]],
+    [202405, "May 2024", "AI Overviews roll out broadly in US Google Search.", ["Search & SEO"], "used", "", [["SE Roundtable", "https://www.seroundtable.com/similarweb-google-zero-click-search-growth-39706.html"]]],
+    [202409, "Sep 2024", "HubSpot Breeze and Salesforce Agentforce announced.", ["CRM & sales"], "used", "Adoption came later: 10K+ customers on Breeze's Customer Agent; ~$800M ARR for Agentforce.", [["SalesforceBen", "https://www.salesforceben.com/revisiting-the-bullish-case-for-agentforce-in-2026"]]],
+    [202409, "Sep 2024", "Replit Agent launches.", ["Build tools"], "used", "", [["Sacra", "https://sacra.com/research/replit-passes-500m-year/"]]],
+    [202409, "Sep 25, 2024", "FTC \"Operation AI Comply\" cracks down on deceptive AI claims (DoNotPay, Rytr and others).", ["Rules"], "used", "", [["FTC", "https://www.ftc.gov/news-events/news/press-releases/2024/09/ftc-announces-crackdown-deceptive-ai-claims-schemes"]]],
+    [202410, "Oct 2024", "ChatGPT search launches; Bolt.new launches.", ["Search & SEO", "Build tools"], "used", "", [["OpenAI", "https://openai.com/index/introducing-chatgpt-search/"], ["Sacra", "https://sacra.com/research/bolt-new-at-40m-arr/"]]],
+    [202410, "Oct 2024", "Anthropic ships the \"computer use\" beta.", ["Agents"], "demo", "", [["Anthropic", "https://www.anthropic.com/news/3-5-models-and-computer-use"]]],
+    [202411, "Nov 2024", "Model Context Protocol (MCP) open-sourced; it becomes the standard way to connect AI to tools.", ["Agents"], "used", "", [["Anthropic", "https://www.anthropic.com/news/model-context-protocol"]]],
+    [202411, "Nov 2024", "Perplexity launches sponsored follow-up questions.", ["Paid ads"], "demo", "Stopped taking advertisers Oct 2025; dropped sponsored answers Feb 2026.", [["TechCrunch", "https://techcrunch.com/2024/11/12/perplexity-brings-ads-to-its-platform/"]]],
+    [202501, "Jan 2025", "OpenAI Operator browser agent (Pro tier only).", ["Agents"], "demo", "Folded into ChatGPT agent within six months.", [["OpenAI", "https://openai.com/blog/introducing-operator"]]],
+    [202502, "Feb 2025", "Claude Code research preview; \"vibe coding\" coined; ChatGPT deep research; ChatGPT at 400M weekly users.", ["Build tools", "Assistants"], "used", "", [["Anthropic", "https://www.anthropic.com/news/claude-3-7-sonnet"], ["Karpathy", "https://x.com/karpathy/status/1886192184808149383"], ["Engadget", "https://engadget.com/ai/chatgpt-reaches-400m-weekly-active-users-203635884.html"]]],
+    [202503, "Mar 2025", "GPT-4o native image generation: 130M+ users make 700M+ images in week one.", ["Content & creative"], "used", "Ad creative and mockups move into free chat windows.", [["The Decoder", "https://the-decoder.com/chatgpts-image-generation-explodes-with-700m-creations-in-first-week/"]]],
+    [202503, "Mar 2025", "YC says 25% of its W25 batch has ~95% AI-generated code.", ["Founding"], "self", "Unaudited; outside engineers urged caution.", [["TechCrunch", "https://techcrunch.com/2025/03/06/a-quarter-of-startups-in-ycs-current-cohort-have-codebases-that-are-almost-entirely-ai-generated"]]],
+    [202505, "May 2025", "Google launches AI Max for Search campaigns.", ["Paid ads"], "used", "Its +14% conversion claim comes from Google itself.", [["Google", "https://blog.google/products/ads-commerce/google-ai-max-for-search-campaigns/"]]],
+    [202506, "Jun 2025", "Meta reportedly aims for fully AI-built and AI-targeted ads by end-2026.", ["Paid ads"], "prediction", "Partly shipped: targeting and variations are live; full campaigns built by chat were still in testing.", [["PPC Land", "https://ppc.land/meta-q1-2026-56-3b-revenue-as-ai-tools-double-advertiser-adoption/"]]],
+    [202506, "Jun 2025", "Wix buys solo-founded Base44 for ~$80M cash, about six months after launch.", ["Founding"], "used", "Acquirer-confirmed.", [["Wix", "https://www.wix.com/press-room/home/post/wix-further-expands-into-vibe-coding-with-acquisition-of-base44-a-hyper-growth-startup-that-simplif"]]],
+    [202507, "Jul 2025", "Lovable hits $100M ARR in ~8 months.", ["Build tools"], "used", "", [["TechCrunch", "https://techcrunch.com/2025/07/23/eight-months-in-swedish-unicorn-lovable-crosses-the-100m-arr-milestone"]]],
+    [202507, "Jul 2025", "ChatGPT agent replaces Operator.", ["Agents"], "demo", "Later retired.", [["OpenAI", "https://openai.com/index/introducing-chatgpt-agent/"]]],
+    [202508, "Aug 2025", "Google's \"Nano Banana\" image editing goes viral.", ["Content & creative"], "used", "", [["Yahoo Tech", "https://tech.yahoo.com/ai/gemini/articles/google-gemini-exec-says-nano-111112810.html"]]],
+    [202508, "Aug 2025", "Claude for Chrome research preview.", ["Agents"], "demo", "", [["TechCrunch", "https://techcrunch.com/2025/08/26/anthropic-launches-a-claude-ai-agent-that-lives-in-chrome/"]]],
+    [202510, "Oct 2025", "ChatGPT at 800M weekly users; Meta Advantage+ reportedly at a $60B run rate; Perplexity stops taking new advertisers.", ["Assistants", "Paid ads"], "used", "", [["AOL/BI", "https://www.aol.com/articles/sam-altman-touts-chatgpts-800-091502060.html"], ["MediaPost", "https://www.mediapost.com/publications/article/409806/perplexity-stops-accepting-new-advertisers.html"], ["SMK", "https://smk.co/metas-ai-ads-engine-hits-75bn/"]]],
+    [202512, "Dec 2025", "MCP donated to the Linux Foundation's Agentic AI Foundation; FTC sets aside its Rytr order.", ["Agents", "Rules"], "used", "", [["Anthropic", "https://anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation"], ["FTC", "https://www.ftc.gov/legal-library/browse/cases-proceedings/232-3052-rytr-llc-matter"]]],
+    [202601, "Jan 16, 2026", "OpenAI announces ads in ChatGPT for Free and Go users in the US.", ["Paid ads"], "used", "", [["OpenAI", "https://openai.com/index/testing-ads-in-chatgpt/"]]],
+    [202602, "Feb 2026", "ChatGPT at 900M weekly users and 50M paying; ChatGPT ads test starts Feb 9; Perplexity drops sponsored answers.", ["Assistants", "Paid ads"], "used", "", [["TechCrunch", "https://techcrunch.com/2026/02/27/chatgpt-reaches-900m-weekly-active-users"], ["Axios", "https://www.axios.com/2026/02/09/chatgpt-ads-testing-go-free"], ["Search Engine Land", "https://searchengineland.com/perplexity-stops-testing-advertising-469452"]]],
+    [202602, "Feb 2026", "Cursor tops $2B annualized revenue; Claude Code passes a $2.5B run rate.", ["Build tools"], "used", "About 75% of Cursor revenue is enterprise, so this isn't mainly solo founders.", [["Bloomberg", "https://www.bloomberg.com/news/articles/2026-03-02/cursor-recurring-revenue-doubles-in-three-months-to-2-billion"], ["Simon Willison", "https://simonwillison.net/2026/Feb/12/anthropic/"]]],
+    [202603, "Mar 2026", "Lovable reports $400M ARR with 146 employees.", ["Build tools"], "self", "ARR calculated as last month × 12.", [["TechCrunch", "https://techcrunch.com/2026/03/11/lovable-says-it-added-100m-in-revenue-last-month-alone-with-just-146-employees/"]]],
+    [202604, "Apr 2026", "HubSpot moves Breeze agents to outcome-based pricing; Meta reports 8M+ advertisers on its gen-AI creative tools.", ["CRM & sales", "Paid ads"], "used", "", [["CX Today", "https://cxtoday.com/hubspot-ai-agents-customer-agent-data-agent-cx-results"], ["PPC Land", "https://ppc.land/meta-q1-2026-56-3b-revenue-as-ai-tools-double-advertiser-adoption/"]]],
+    [202605, "May 2026", "ChatGPT ads reportedly open to self-serve with no US minimum spend.", ["Paid ads"], "used", "Secondary sourcing; data still thin.", [["JollyGoodWeb", "https://www.jollygoodweb.com/resources/chatgpt-ads-what-advertisers-need-to-know-in-2026"]]],
+    [202606, "Jun 2026", "Cursor reported at ~$4B annualized revenue, ~75% from enterprise.", ["Build tools"], "used", "", [["Dealroom", "https://dealroom.co/news/134107-cursor-tops-4b-annualized-revenue/"]]],
+    [202607, "Jul 2026", "Google: AI Mode passes 1B monthly users and merges with AI Overviews. Meta Advantage+ reportedly above a $75B run rate.", ["Search & SEO", "Paid ads"], "used", "Company claims; the Meta figure is secondary.", [["Google Q2 2026", "https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q2-2026/"], ["SMK", "https://smk.co/metas-ai-ads-engine-hits-75bn/"]]],
+    [202608, "Aug 2026", "Gemini app passes 1B monthly users.", ["Assistants"], "used", "", [["Google", "https://blog.google/innovation-and-ai/products/gemini-app/one-billion-monthly-users/"]]],
+    [202608, "Aug 2026", "ChatGPT Atlas browser reportedly retired, about ten months after launch.", ["Agents"], "demo", "Weak sourcing.", [["Towards AI", "https://pub.towardsai.net/the-agentic-browser-wars-why-chatgpts-browser-died-in-under-a-year-while-others-are-just-getting-fce5c2d7e548"]]],
+    [202609, "Sep 2026", "Google auto-upgrades dynamic search ad, auto-asset and broad-match campaigns to AI Max.", ["Paid ads"], "used", "Advertisers who opted out are moved in anyway.", [["Google Ads Help", "https://support.google.com/google-ads/answer/15910366?hl=en"]]],
+    [202609, "Sep 2026", "Clay valued at $7.1B; ChatGPT reportedly reaches ~1B weekly users.", ["CRM & sales", "Assistants"], "used", "", [["Forkast", "https://forkast.news/clay-hits-7-1b-valuation-as-the-revenue-generating-agent-market-runs-hot"], ["The Next Web", "https://thenextweb.com/news/chatgpt-1-billion-weekly-active-users-openai-target"]]],
+    [202610, "Oct 2026", "Meta: nearly 10M advertisers on gen-AI creative tools. OpenAI reportedly passes 100K ChatGPT advertisers.", ["Paid ads"], "used", "ChatGPT advertiser estimates conflict: New Street ~60K; Similarweb saw 5.2K in June.", [["FourWeekMBA", "https://fourweekmba.com/ai-nearly-10-million-advertisers-used-metas-ai-ad-tools/"], ["Lapis", "https://trylapis.com/resources/chatgpt-ads-statistics"]]],
+    [202611, "2026 (date unconfirmed)", "ChatGPT agent listed as \"no longer available,\" replaced by ChatGPT Work.", ["Agents"], "demo", "", [["OpenAI Help Center", "https://help.openai.com/en/articles/11752874-chatgpt-agent"]]],
+  ];
+  const DOMS = ["Assistants", "Build tools", "Content & creative", "Search & SEO", "Paid ads", "CRM & sales", "Founding", "Agents", "Rules"];
+  const LABS = ["used", "demo", "prediction", "self"];
+  let domSel = new Set(), labSel = new Set();
+  const df = $("#dom-filters"), lf = $("#lab-filters");
+  function mkChip(parent, text, key, set, rerender) {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": "false" }, text);
+    b.addEventListener("click", () => { set.has(key) ? set.delete(key) : set.add(key); b.setAttribute("aria-pressed", String(set.has(key))); rerender(); });
+    parent.appendChild(b);
+  }
+  DOMS.forEach(d => mkChip(df, d, d, domSel, renderTL));
+  LABS.forEach(l => mkChip(lf, LAB[l], l, labSel, renderTL));
+  function renderTL() {
+    const list = $("#tl"); list.innerHTML = "";
+    const rows = TL.filter(r => (!domSel.size || r[3].some(d => domSel.has(d))) && (!labSel.size || labSel.has(r[4])));
+    let yr = null;
+    rows.forEach(r => {
+      const y = String(r[0]).slice(0, 4);
+      if (y !== yr) { yr = y; list.appendChild(el("li", { class: "yearmark", "aria-hidden": "true" }, `<span>${y}</span><span></span>`)); }
+      list.appendChild(el("li", {}, `<div class="date">${r[1]}</div><div class="body"><div class="meta">${stamp(r[4])}<span class="dom">${r[3].join(" · ")}</span></div><div class="ev">${r[2]}</div>${r[5] ? `<div class="note">${r[5]}</div>` : ""}${links(r[6])}</div>`));
+    });
+    if (!rows.length) list.appendChild(el("li", { class: "empty" }, "No launches match these filters. Clear a filter to see more."));
+    $("#tl-count").textContent = `Showing ${rows.length} of ${TL.length} events` + (domSel.size || labSel.size ? " · tap a filter again to remove it" : "");
+  }
+  renderTL();
+
+  /* ---------- bar charts ---------- */
+  function barChart(id, rows, opts) {
+    const host = $("#" + id); const max = opts.max;
+    rows.forEach(r => {
+      const row = el("div", { class: "bar-row", tabindex: "0", role: "img", "aria-label": `${r.l}: ${r.t}` });
+      row.innerHTML = `<div class="bl">${r.l}${r.s ? `<small>${r.s}</small>` : ""}</div><div class="track"><div class="fill ${r.c || opts.c}" style="width:${Math.max(0.5, Math.abs(r.v) / max * 78)}%"></div><span class="val">${r.t}</span></div>`;
+      const html = `<b>${r.l}</b><br>${r.t}${r.tip ? `<br>${r.tip}` : ""}`;
+      row.addEventListener("mousemove", e => showTip(html, e.clientX, e.clientY));
+      row.addEventListener("mouseleave", hideTip);
+      row.addEventListener("focus", () => { const b = row.getBoundingClientRect(); showTip(html, b.left + b.width * 0.4, b.bottom); });
+      row.addEventListener("blur", hideTip);
+      host.appendChild(row);
+    });
+    const tbl = $("#" + opts.table);
+    if (tbl) tbl.innerHTML = `<table><thead><tr><th>Measure</th><th>Value</th><th>Source / note</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.l}${r.s ? ` (${r.s})` : ""}</td><td class="r">${r.t}</td><td>${r.tip || ""}</td></tr>`).join("")}</tbody></table>`;
+  }
+  barChart("chart-pew", [
+    { l: "No AI summary on the page", v: 15, t: "15%", tip: "Clicked a traditional result. Pew, Jul 22, 2025." },
+    { l: "AI summary shown", v: 8, t: "8%", tip: "Clicked a traditional result. Google disputes Pew's method." },
+    { l: "Clicked a link inside the summary", v: 1, t: "~1%", tip: "Pew Research Center." },
+  ], { max: 15, c: "s1", table: "tbl-pew" });
+  barChart("chart-ctr", [
+    { l: "Paid CTR, informational queries", s: "Seer, Sep 2025", v: 68, t: "−68%", tip: "3,119 queries with an AI Overview. Seer Interactive." },
+    { l: "Organic CTR, informational queries", s: "Seer, Sep 2025", v: 61, t: "−61%", tip: "Queries with an AI Overview. Seer Interactive." },
+    { l: "Organic CTR, queries without an Overview", s: "Seer, Sep 2025", v: 41, t: "−41%", tip: "Clicks fell even where no AI Overview showed." },
+    { l: "CTR of the #1 result", s: "Ahrefs", v: 34.5, t: "−34.5%", tip: "Against a modeled baseline, so a correlation. Ahrefs." },
+  ], { max: 68, c: "dec", table: "tbl-ctr" });
+  barChart("chart-adopt", [
+    { l: "HubSpot: marketing teams using AI", s: "2026 · vendor", v: 98, t: "98%", c: "s1", tip: "1,700+ marketers. Self-reported, vendor-sponsored." },
+    { l: "CMI: B2B marketers using AI", s: "Aug 2025 · sponsored", v: 95, t: "95%", c: "s1", tip: "Fewer than 40% report performance gains." },
+    { l: "McKinsey: orgs using AI in ≥1 function", s: "Jun–Jul 2025 · exec survey", v: 88, t: "88%", c: "s1", tip: "1,993 global executives." },
+    { l: "Goldman 10KSB: small businesses", s: "Early 2026 · program participants", v: 76, t: "76%", c: "s1", tip: "Not a representative sample." },
+    { l: "Salesforce: marketing orgs using AI", s: "2026 · vendor", v: 75, t: "75%", c: "s1", tip: "~4,500 marketers." },
+    { l: "US Chamber: small businesses", s: "2026 · advocacy", v: 66, t: "66%", c: "s1", tip: "Up from 23% in 2023. The Chamber lobbies on AI policy." },
+    { l: "US workers using gen AI for work", s: "Nov 2025 · RPS", v: 40.7, t: "40.7%", c: "s1", tip: "12% use it daily. Federal Reserve note." },
+    { l: "Census BTOS: US firms using AI", s: "May 2026 · government", v: 19.8, t: "19.8%", c: "s1", tip: "Probability sample, ~1.2M firms. Wording broadened Nov 2025." },
+    { l: "McKinsey: report positive EBIT from AI", s: "2026", v: 37, t: "~37%", c: "s2", tip: "A financial definition of impact; ~6% are high performers." },
+    { l: "Goldman: fully integrated AI", s: "Early 2026", v: 14, t: "14%", c: "s2", tip: "Same survey that found 76% using AI." },
+    { l: "Salesforce: marketers using AI agents", s: "2026", v: 13, t: "13%", c: "s2", tip: "Same survey that found 75% using AI." },
+    { l: "HubSpot: call AI \"transformational\"", s: "2026", v: 10, t: "10%", c: "s2", tip: "Same survey that found 98% using AI. Only 4% let AI write whole pieces." },
+  ], { max: 98, c: "s1", table: "tbl-adopt" });
+  barChart("chart-jobs", [
+    { l: "\"Content Marketing Manager\" postings", s: "since 2023", v: 73, t: "−73%", tip: "8,000 US content-marketing listings. Semrush, Feb 2026." },
+    { l: "US entry-level postings, all fields", s: "since early 2023", v: 35, t: "−35%", tip: "Revelio Labs: \"alone does not establish AI as the cause.\"" },
+    { l: "Workers 22–25 in AI-exposed jobs", s: "vs. trend, through Jun 2026", v: 19, t: "−19%", tip: "Stanford 'Canaries' paper, ADP payroll. Via fewer hires, not layoffs. Descriptive, not causal." },
+    { l: "Freelance image-creation posts", s: "after image generators", v: 17, t: "−17%", tip: "Demirci, Hannane & Zhu, Management Science." },
+    { l: "SEO specialist roles", s: "2024 → 2025", v: 15, t: "−15%", tip: "Steepest drop of any role tracked. AMA 2026 career report." },
+    { l: "Content marketer roles", s: "2024 → 2025", v: 11, t: "−11%", tip: "AMA 2026 career report (global)." },
+    { l: "Upwork writers' monthly earnings", s: "6–8 months after ChatGPT", v: 5.2, t: "−5.2%", tip: "Plus ~2% fewer jobs. Hui, Reshef & Zhou." },
+  ], { max: 73, c: "dec", table: "tbl-jobs" });
+
+  /* ---------- ads & sales cards ---------- */
+  const ADS = [
+    ["Google AI Max for Search", "May 2025 → auto-upgrade Sep 2026", "used", "Google claims +14% conversions at a similar cost per conversion; that's Google's own measurement. From September 2026, legacy campaign types are moved into AI Max automatically.", [["Google", "https://blog.google/products/ads-commerce/google-ai-max-for-search-campaigns/"], ["Ads Help", "https://support.google.com/google-ads/answer/15910366?hl=en"]]],
+    ["Meta Advantage+", "$60B → $75B+ run rate", "used", "Reportedly $60B in Oct 2025 and over $75B by Jul 2026. Both figures are secondary; Advantage+ isn't a reported line item.", [["SMK", "https://smk.co/metas-ai-ads-engine-hits-75bn/"]]],
+    ["Meta fully automated campaigns", "Goal: end of 2026", "prediction", "Automated targeting and creative variations are live. Building a whole campaign from a product image and a budget was still in testing.", [["PPC Land", "https://ppc.land/meta-q1-2026-56-3b-revenue-as-ai-tools-double-advertiser-adoption/"]]],
+    ["AI ad creative", "~10M advertisers on Meta", "used", "Standard equipment now, so it no longer gives anyone an edge. The measured lift is modest: ~3% higher conversion rate for video generation, in Meta's own test.", [["FourWeekMBA", "https://fourweekmba.com/ai-nearly-10-million-advertisers-used-metas-ai-ad-tools/"]]],
+    ["AI avatar \"UGC\" ads", "2025", "self", "One vendor claims 28% lower cost per result, but its test pitted one human ad against five AI ads. Independent tests are mixed, and RevenueCat says most avatars it tested \"failed almost immediately.\"", [["Segwise", "https://segwise.ai/blog/115k-ai-ugc-platform-test-findings"], ["RevenueCat", "https://www.revenuecat.com/blog/growth/ad-generated-ads-ugc"]]],
+    ["ChatGPT ads", "Test Feb 9, 2026 → self-serve", "used", "The one new paid channel of the period. Reportedly cost-per-click with no US minimum. Advertiser counts conflict (5K–100K+), and there are no independent benchmarks yet.", [["OpenAI", "https://openai.com/index/testing-ads-in-chatgpt/"], ["Axios", "https://www.axios.com/2026/02/09/chatgpt-ads-testing-go-free"]]],
+    ["Perplexity ads", "Nov 2024 → dropped Feb 2026", "demo", "Stopped taking new advertisers in Oct 2025, then dropped sponsored answers entirely, citing user trust.", [["Search Engine Land", "https://searchengineland.com/perplexity-stops-testing-advertising-469452"]]],
+    ["CRM agents (HubSpot, Salesforce, Clay)", "2024 → 2026", "used", "Breeze Customer Agent has 10K+ customers; Agentforce ~$800M ARR (deal counts mix free and paid); Clay valued at $7.1B. These do narrow, supervised work: research, enrichment, support.", [["CX Today", "https://cxtoday.com/hubspot-ai-agents-customer-agent-data-agent-cx-results"], ["Forkast", "https://forkast.news/clay-hits-7-1b-valuation-as-the-revenue-generating-agent-market-runs-hot"]]],
+    ["Autonomous AI SDRs", "2024 → 2025", "demo", "11x displayed logos of companies that said they weren't customers, and a former employee said it lost \"70–80% of customers.\" Artisan's co-founder admitted to low response rates and high churn. They worked only when heavily supervised.", [["TechCrunch", "https://techcrunch.com/2025/03/24/a16z-and-benchmark-backed-11x-has-been-claiming-customers-it-doesnt-have"], ["SaaStr", "https://www.saastr.com/6-months-of-ai-sdrs-whats-worked"]]],
+  ];
+  const ac = $("#ads-cards");
+  ADS.forEach(([h, w, s, p, src]) => ac.appendChild(el("div", { class: "card" }, `<div class="top"><h3>${h}</h3>${stamp(s)}</div><span class="when">${w}</span><p>${p}</p>${links(src)}`)));
+
+  /* ---------- startup pairs ---------- */
+  const PAIRS = [
+    ["Average seed-stage team", [["2021", 11.1, "11.1 people"], ["2025", 6.2, "6.2 people"]], 11.1, "Median is 4. Series A averages fell from ~22 (2022) to ~14 (2025).", [["Carta", "https://carta.com/data/startup-compensation-h2-2025/"]]],
+    ["Solo founders' share of new startups", [["2019", 23.7, "23.7%"], ["H1 2025", 36.3, "36.3%"]], 40, "But solo founders received only 14.7% of priced-round cash. Plan to fund the business from revenue rather than counting on investors.", [["Carta Solo Founders", "https://carta.com/data/solo-founders-report"]]],
+    ["AI's share of startup investment", [["2025", 40, "~40%"], ["Q1 2026", 60, "60%+"]], 100, "Share of every dollar invested on Carta. YC batches went from 35% AI (S23) to 81% AI (W25, YC's own count).", [["Carta Q1 2026", "https://www.carta.com/data/state-of-private-markets-q1-2026"], ["Bloomberg", "https://www.bloomberg.com/news/articles/2023-06-27/y-combinator-s-latest-batch-is-35-ai-startups"]]],
+    ["Months to $1M annualized revenue", [["SaaS (2018)", 15.5, "~15.5 mo"], ["AI (2024)", 11.5, "11.5 mo"]], 16, "Median for the top 100 AI companies on Stripe. It compares top earners with an older group, so survivorship bias inflates the gap.", [["Stripe", "https://stripe.com/at/blog/inside-the-growth-of-the-top-ai-companies-on-stripe"], ["Wing VC", "https://wing.vc/content/ai-growing-faster-than-saas"]]],
+  ];
+  const pc = $("#pairs");
+  PAIRS.forEach(([h, rows, max, note, src]) => {
+    pc.appendChild(el("div", { class: "pair" }, `<div class="pl">${h}</div>${rows.map((r, i) => `<div class="line"><span class="yr">${r[0]}</span><div class="track"><div class="fill ${i ? "s1" : "s1"}" style="width:${r[1] / max * 72}%;${i ? "" : "opacity:.45"}"></div><span class="val">${r[2]}</span></div></div>`).join("")}<p class="note">${note}</p>${links(src)}`));
+  });
+
+  /* ---------- cases ---------- */
+  const CASES = [
+    ["Base44 · Maor Shlomo", "Jun 2025", "verified", "A side project built solo; the founder ran sales, engineering and support. Wix bought it for ~$80M cash plus earn-outs. It had 6–8 staff at the sale, and the $189K monthly profit figure is the founder's own claim.", [["Wix", "https://www.wix.com/press-room/home/post/wix-further-expands-into-vibe-coding-with-acquisition-of-base44-a-hyper-growth-startup-that-simplif"], ["TechCrunch", "https://techcrunch.com/2025/06/18/six-month-old-solo-owned-vibe-coder-base44-sells-to-wix-for-80m-cash"]]],
+    ["Shopify · Tobi Lütke", "Apr 2025", "verified", "A public memo requires teams to prove AI can't do a job before adding headcount. Headcount went from 8,300 to 8,100.", [["TechCrunch", "https://techcrunch.com/2025/04/07/shopify-ceo-tells-teams-to-consider-using-ai-before-growing-headcount"]]],
+    ["Coca-Cola holiday ads", "Nov 2024 & Nov 2025", "verified", "AI-generated holiday ads drew public backlash two years running. The cost and speed gains are Coca-Cola's own claims.", [["NBC Bay Area", "https://www.nbcbayarea.com/news/national-international/coca-cola-ai-generated-holiday-ad-backlash/3975523/"]]],
+    ["Google March 2024 update", "Mar–Apr 2024", "verified", "The \"scaled content abuse\" policy is confirmed. The count of 837 of 49,345 tracked sites deindexed comes from an outside analyst, not Google.", [["SEJ", "https://www.searchenginejournal.com/googles-march-2024-core-update-impact-hundreds-of-websites-deindexed/510981/"]]],
+    ["DoNotPay", "Sep 2024", "verified", "Its \"robot lawyer\" marketing led to an FTC settlement: $193K plus notice to consumers.", [["FTC", "https://www.ftc.gov/news-events/news/press-releases/2024/09/ftc-announces-crackdown-deceptive-ai-claims-schemes"]]],
+    ["Photo AI · Pieter Levels", "Aug 2024–2026", "self", "A one-person AI product that passed $100K revenue in a month. Unaudited, and later figures conflict.", [["Indie Hackers", "https://www.indiehackers.com/post/tech/pieter-levels-just-passed-100-000-a-month-in-revenue-with-photoai-NToMGI3ZjwSBOfTywZnG"]]],
+    ["Lovable · Anton Osika", "Jul 2025–Mar 2026", "self", "$100M ARR with 45 staff, then $400M with 146. ARR is calculated as last month × 12.", [["TechCrunch", "https://techcrunch.com/2026/03/11/lovable-says-it-added-100m-in-revenue-last-month-alone-with-just-146-employees/"]]],
+    ["Gamma · Grant Lee", "Nov 2025", "self", "AI presentations with no sales team: $100M ARR, ~50 staff, profitable for two years. The CEO later said skipping a sales team \"worked\" but was also \"a mistake.\"", [["Business Wire", "https://www.businesswire.com/news/home/20251110805751/en"], ["SaaStr", "https://www.saastr.com/gammas-ceo-why-getting-to-100m-arr-without-a-sales-team-worked-and-why-it-was-a-mistake/"]]],
+    ["Cursor · Anysphere", "2025–2026", "self", "AI code editor: $2B annualized by Feb 2026 and ~$4B reported by June, ~75% from enterprise. Headcount estimates conflict.", [["Bloomberg", "https://www.bloomberg.com/news/articles/2026-03-02/cursor-recurring-revenue-doubles-in-three-months-to-2-billion"]]],
+    ["Midjourney · David Holz", "2023–2025", "self", "A bootstrapped image model that never took venture capital. The ~$200M revenue figure is a third-party estimate; the company hasn't disclosed it.", [["Sacra", "https://sacra.com/c/midjourney/"]]],
+    ["Klarna marketing", "May 2024", "self", "Claims ~$10M a year saved through AI images and fewer agencies, with image production cut from 6 weeks to 7 days. No reversal of the marketing changes found.", [["Marketing Dive", "https://www.marketingdive.com/news/klarna-gen-ai-openai-cut-marketing-spend-efficiency/717332/"]]],
+    ["YC W25 batch", "Mar 2025", "self", "YC says 25% of the batch had ~95% AI-written code and the batch grew ~10% a week. Unaudited.", [["CNBC", "https://www.nbcnewyork.com/news/business/money-report/y-combinator-startups-are-fastest-growing-most-profitable-in-fund-history-because-of-ai/6188199/"]]],
+    ["AI UGC ad tools", "2025", "self", "A vendor claims 28% lower cost per result than influencer ads. Independent tests are mixed.", [["Segwise", "https://segwise.ai/blog/115k-ai-ugc-platform-test-findings"]]],
+    ["Klarna customer service", "Feb 2024–May 2025", "walked", "Claimed its AI assistant did the work of 700 agents. In May 2025 it began rehiring humans, with the CEO citing \"lower quality.\"", [["Bloomberg", "https://www.bloomberg.com/news/articles/2025-05-08/klarna-turns-from-ai-to-real-person-customer-service"]]],
+    ["Duolingo · Luis von Ahn", "Apr–Aug 2025", "walked", "An \"AI-first\" memo phasing out contractors drew backlash. The CEO said \"I did not give enough context\" and that no full-time staff were laid off.", [["Fortune", "https://fortune.com/2025/08/18/duolingo-ceo-admits-controversial-ai-memo-did-not-give-enough-context-insists-company-never-laid-off-full-time-employees/"]]],
+    ["11x (AI SDR)", "Mar 2025", "walked", "Displayed logos of companies that said they weren't customers, counted break-clause contracts as ARR, and a former employee reported 70–80% churn.", [["TechCrunch", "https://techcrunch.com/2025/03/24/a16z-and-benchmark-backed-11x-has-been-claiming-customers-it-doesnt-have"]]],
+    ["Causal \"SEO heist\"", "Nov–Dec 2023", "walked", "Claimed 3.6M visits taken from a competitor using AI-copied content. Causal's traffic then fell from ~610K to ~190K.", [["The Decoder", "https://the-decoder.com/ai-powered-seo-heist-copying-website-loses-significant-google-traffic/"]]],
+    ["Builder.ai", "May–Jun 2025", "walked", "An \"AI\" app builder whose 2024 revenue was restated from ~$220M to ~$55M, followed by bankruptcy.", [["Bloomberg", "https://www.bloomberg.com/news/articles/2025-05-22/startup-builder-ai-overestimated-sales-by-300-to-key-creditors"]]],
+    ["Rytr", "Sep 2024–Dec 2025", "walked", "Its AI review generator was barred under an FTC order, which the FTC set aside on Dec 22, 2025. The FTC still sends warning letters about fake reviews.", [["FTC", "https://www.ftc.gov/legal-library/browse/cases-proceedings/232-3052-rytr-llc-matter"]]],
+  ];
+  let caseSel = "all";
+  const cf = $("#case-filters");
+  [["all", "All 19"], ["verified", "Verified"], ["self", "Self-reported"], ["walked", "Walked back"]].forEach(([k, t]) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(k === "all") }, t);
+    b.addEventListener("click", () => { caseSel = k; cf.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderCases(); });
+    cf.appendChild(b);
+  });
+  function renderCases() {
+    const host = $("#case-cards"); host.innerHTML = "";
+    const rows = CASES.filter(c => caseSel === "all" || c[2] === caseSel);
+    rows.forEach(([h, w, s, p, src]) => host.appendChild(el("div", { class: "card" }, `<div class="top"><h3>${h}</h3>${stamp(s)}</div><span class="when">${w}</span><p>${p}</p>${links(src)}`)));
+    $("#case-count").textContent = `Showing ${rows.length} of ${CASES.length} cases`;
+  }
+  renderCases();
+
+  /* ---------- playbook ---------- */
+  const MOVES = [
+    ["Build with AI, and assume everyone else does too", "Building and iterating with an AI coding agent or prompt-to-app builder is the best-documented workflow of the period. Because everyone has it, it doesn't set you apart.", ["Ship fast, sell it yourself, hire once demand proves out (the Base44 path)", "Plan to fund the business from revenue; solo founders get 14.7% of priced-round cash", "Use free tiers to prototype before you pay for anything"]],
+    ["Treat distribution as the main job", "Every verified tiny-team success grew through a visible founder and a product people share. None shows AI replacing the work of getting customers.", ["Write content AI answers can't absorb: comparisons, original data, free tools", "Build branded demand; AI Overviews hit only ~5% of branded searches", "Get cited where AI pulls answers from: reviews, communities, podcasts", "Track ChatGPT and Perplexity referrals in free GA4, and expect them to stay around 1% of traffic", "Skip mass-produced AI pages (see the Causal case)"]],
+    ["On paid channels, feed the algorithm, then check its results", "AI Max and Advantage+ are now the default, and in Google's case the upgrade is forced. With a small budget, the algorithm has little data to learn from.", ["One consolidated campaign, clean conversion tracking", "Use real customer language in the raw assets", "Run your own holdout or A/B tests with the platforms' free experiment tools", "If you try ChatGPT ads, cap the spend and set a rule in advance for when to stop"]],
+    ["Keep sales automation narrow and honest", "A free CRM plus an assistant for research and drafting matches what stuck. An autonomous AI SDR subscription matches what customers cancelled.", ["Don't overstate what your AI does (FTC Operation AI Comply)", "Never publish fake reviews", "Don't lead your marketing with \"made by AI\" (Klarna, Duolingo and Coca-Cola all drew backlash)"]],
+    ["If you go the job route, skip the bottom rung", "The execution jobs that used to train new marketers are the ones disappearing. Growing postings ask for AI fluency, analytics and owning results.", ["Run a small venture and own its acquisition numbers from start to finish, even if it fails", "Show the numbers: what you tested, what it cost, what converted"]],
+  ];
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("sfal-plan") || "{}") || {}; } catch (e) { saved = {}; }
+  const mv = $("#moves");
+  MOVES.forEach(([h, p, items], i) => {
+    const id = "move-" + i;
+    const card = el("div", { class: "move" + (saved[i] ? " picked" : "") }, `<span class="k">${i + 1}</span><div><h3>${h}</h3><p>${p}</p><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul><label class="plan" for="${id}"><input type="checkbox" id="${id}" ${saved[i] ? "checked" : ""}> Add to my plan</label></div>`);
+    card.querySelector("input").addEventListener("change", e => { saved[i] = e.target.checked; card.classList.toggle("picked", e.target.checked); try { localStorage.setItem("sfal-plan", JSON.stringify(saved)); } catch (err) {} updateSum(); });
+    mv.appendChild(card);
+  });
+  function updateSum() { const n = Object.values(saved).filter(Boolean).length; $("#plan-sum").textContent = n ? `${n} of ${MOVES.length} moves in your plan` : `0 of ${MOVES.length} moves in your plan yet`; }
+  updateSum();
+
+  /* nav: scroll in-page without changing the hash */
+  document.querySelectorAll("nav.index a").forEach(a => a.addEventListener("click", e => { const t = document.querySelector(a.getAttribute("href")); if (t) { e.preventDefault(); t.scrollIntoView(); } }));
+})();
+</script>
+
+</body>
+</html>
